@@ -9,21 +9,24 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import javax.annotation.PostConstruct;
-import javax.enterprise.event.Event;
-import javax.enterprise.inject.Model;
-import javax.inject.Inject;
-import javax.servlet.http.HttpServletRequest;
-import javax.transaction.Transactional;
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.transaction.Transactional;
 
 import org.primefaces.PrimeFaces;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import net.bis5.worklogger.controller.top.WorkFinishEventConsumer.WorkFinishEvent;
 import net.bis5.worklogger.entity.Task;
 import net.bis5.worklogger.entity.TaskManhourFact;
 import net.bis5.worklogger.entity.WorkUser;
 
-@Model
+@Named
+@RequestScoped
 public class WorkTaskController {
 
     private final HttpServletRequest request;
@@ -89,6 +92,7 @@ public class WorkTaskController {
             .collect(Collectors.toList());
     }
 
+    @RegisterForReflection
     public static class TaskManhourFactSummary {
         
         private final Task task;

@@ -6,13 +6,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import javax.annotation.PostConstruct;
-import javax.faces.view.ViewScoped;
-import javax.inject.Inject;
-import javax.inject.Named;
-import javax.servlet.http.HttpServletRequest;
-import javax.transaction.Transactional;
+import jakarta.annotation.PostConstruct;
+import jakarta.faces.view.ViewScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.transaction.Transactional;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import net.bis5.worklogger.entity.Task;
 import net.bis5.worklogger.entity.WorkUser;
 
@@ -64,6 +65,7 @@ public class TasksView implements Serializable {
         tasks.add(new TaskRow(task));
     }
 
+    @RegisterForReflection
     public static class TaskRow implements Serializable {
         private static final long serialVersionUID = 1L;
 

@@ -1,20 +1,21 @@
 package net.bis5.worklogger.controller;
 
-import java.io.IOException;
 
-import javax.enterprise.inject.Model;
-import javax.faces.context.FacesContext;
-import javax.inject.Inject;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
-import javax.transaction.Transactional;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.faces.context.FacesContext;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import jakarta.transaction.Transactional;
 
 import org.primefaces.PrimeFaces;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import net.bis5.worklogger.entity.WorkUser;
 
-@Model
+@Named
+@RequestScoped
 public class UserController {
 
     private final WorkUser user;
@@ -36,6 +37,7 @@ public class UserController {
         return changePassword;
     }
 
+    @RegisterForReflection
     public class ChangePassword {
         private String current;
         private String newPassword;
