@@ -3,8 +3,8 @@ package net.bis5.worklogger.controller.top;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 
-import javax.enterprise.context.RequestScoped;
-import javax.enterprise.event.Observes;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.enterprise.event.Observes;
 
 import net.bis5.worklogger.entity.TaskManhourFact;
 import net.bis5.worklogger.entity.WorkUser;

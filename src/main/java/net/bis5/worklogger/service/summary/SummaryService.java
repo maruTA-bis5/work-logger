@@ -13,10 +13,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import javax.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import org.apache.commons.lang3.tuple.Pair;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import net.bis5.worklogger.entity.AttendanceFact;
 import net.bis5.worklogger.entity.BreakFact;
 import net.bis5.worklogger.entity.BreakKind;
@@ -104,6 +105,7 @@ public class SummaryService {
         }
     }
 
+    @RegisterForReflection
     public static class SummaryDay {
         private final LocalDate targetDate;
         private final AttendanceFact attendance;

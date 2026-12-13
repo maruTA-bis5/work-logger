@@ -10,8 +10,8 @@ import static org.mockito.Mockito.when;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 
-import javax.enterprise.event.Event;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.event.Event;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

@@ -5,9 +5,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import javax.enterprise.inject.Model;
-import javax.inject.Inject;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -18,7 +19,8 @@ import net.bis5.worklogger.service.summary.SummaryService.SummaryDay;
 import net.bis5.worklogger.service.summary.SummaryService.SummaryTasks;
 import net.bis5.worklogger.utils.Format;
 
-@Model
+@Named
+@RequestScoped
 public class MonthlyReportView {
 
     private final WorkUser user;

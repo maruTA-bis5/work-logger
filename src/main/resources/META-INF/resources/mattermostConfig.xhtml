@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
-    xmlns:h="http://xmlns.jcp.org/jsf/html"
-    xmlns:f="http://xmlns.jcp.org/jsf/core"
-    xmlns:jsf="http://xmlns.jcp.org/jsf"
-    xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
-    xmlns:pt="http://xmlns.jcp.org/jsf/passthrough"
-    xmlns:c="http://xmlns.jcp.org/jsp/jstl/core"
-    xmlns:p="http://primefaces.org/ui">
+    xmlns:h="jakarta.faces.html"
+    xmlns:f="jakarta.faces.core"
+    xmlns:jsf="jakarta.faces"
+    xmlns:ui="jakarta.faces.facelets"
+    xmlns:pt="jakarta.faces.passthrough"
+    xmlns:c="jakarta.tags.core"
+    xmlns:p="primefaces">
 
     <f:view contentType="text/html;charset=UTF-8" encoding="UTF-8">
         <f:metadata>
@@ -17,7 +17,7 @@
             <h:outputStylesheet name="css/primeflex.min.css" />
         </h:head>
         <h:body>
-            <p:messages global="true">
+            <p:messages globalOnly="true">
                 <p:autoUpdate />
             </p:messages>
             <h:form>

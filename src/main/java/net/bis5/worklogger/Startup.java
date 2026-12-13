@@ -2,9 +2,9 @@ package net.bis5.worklogger;
 
 import java.util.logging.Logger;
 
-import javax.enterprise.event.Observes;
-import javax.inject.Singleton;
-import javax.transaction.Transactional;
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Singleton;
+import jakarta.transaction.Transactional;
 
 import io.quarkus.runtime.StartupEvent;
 import net.bis5.worklogger.entity.WorkUser;
