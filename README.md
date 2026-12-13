@@ -14,15 +14,16 @@ If you want to learn more about Quarkus, please visit its website: https://quark
 ## Running the application in dev mode
 
 > **Note (Upgrading from PostgreSQL 12):** `docker-compose.yml` uses PostgreSQL 17. Because PostgreSQL data directories are not compatible across major versions, back up any existing PostgreSQL 12 data **before** running `docker compose up -d db`:
-> 1. While the PostgreSQL 12 container is still running, export a backup outside the repository with owner-only permissions:
+> 1. Stop `work-logger` (and any other clients writing to the database) before taking the backup, and keep writes stopped until step 5 completes (the application runs outside Docker Compose, so `docker compose` will not stop it automatically).
+> 2. While the PostgreSQL 12 container is still running, export a backup outside the repository with owner-only permissions:
 >    `(umask 077 && docker compose exec -T db pg_dump -U work-logger work-logger > "$HOME/work-logger-pg12-backup.sql")`
-> 2. Verify `$HOME/work-logger-pg12-backup.sql` is complete, then stop the old container and remove its incompatible volume:
+> 3. Verify `$HOME/work-logger-pg12-backup.sql` is complete, then stop the old container and remove its incompatible volume:
 >    `docker compose down -v`
-> 3. Start PostgreSQL 17 and wait until it accepts connections:
+> 4. Start PostgreSQL 17 and wait until it accepts connections:
 >    `docker compose up -d db && until docker compose exec -T db pg_isready -U work-logger -d work-logger; do sleep 1; done`
-> 4. Restore the backup with error-stop enabled:
+> 5. Restore the backup with error-stop enabled:
 >    `docker compose exec -T db psql -v ON_ERROR_STOP=1 -U work-logger -d work-logger < "$HOME/work-logger-pg12-backup.sql"`
->    If the restore fails, reset the database with `docker compose down -v` and repeat steps 3 and 4. Once verified, delete `$HOME/work-logger-pg12-backup.sql`.
+>    If the restore fails, reset the database with `docker compose down -v` and repeat steps 4 and 5. Once verified, restart `work-logger` and delete `$HOME/work-logger-pg12-backup.sql`.
 
 Start the database:
 ```shell script
