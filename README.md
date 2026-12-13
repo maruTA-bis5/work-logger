@@ -18,6 +18,11 @@ Start the database:
 docker compose up -d db
 ```
 
+> **Note (Upgrading from PostgreSQL 12):** `docker-compose.yml` uses PostgreSQL 17. Because PostgreSQL data directories are not compatible across major versions, back up any existing PostgreSQL 12 data before recreating the container:
+> 1. While the PostgreSQL 12 container is still running, export a backup: `docker compose exec -T db pg_dump -U work-logger work-logger > backup.sql`
+> 2. Stop the old container and remove its incompatible volume only after verifying `backup.sql`: `docker compose down -v`
+> 3. Start PostgreSQL 17 (`docker compose up -d db`) and restore: `docker compose exec -T db psql -U work-logger -d work-logger < backup.sql`
+
 You can run your application in dev mode that enables live coding using:
 ```shell script
 ./mvnw quarkus:dev
