@@ -2,6 +2,7 @@ package net.bis5.worklogger.utils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -21,7 +22,7 @@ public class Format {
 
     public static String toHHMM(ZonedDateTime dateTime) {
         if (dateTime == null) { return null; }
-        return TIME_FORMATTER.format(dateTime);
+        return TIME_FORMATTER.format(dateTime.withZoneSameInstant(ZoneId.systemDefault()));
     }
 
     public static BigDecimal toHours(int mins) {

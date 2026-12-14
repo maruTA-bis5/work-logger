@@ -2,6 +2,7 @@ package net.bis5.worklogger.service.summary;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -123,11 +124,15 @@ public class SummaryService {
         }
 
         public ZonedDateTime getWorkStartAt() {
-            return attendance.workStartAt;
+            return attendance.workStartAt != null
+                ? attendance.workStartAt.withZoneSameInstant(ZoneId.systemDefault())
+                : null;
         }
 
         public ZonedDateTime getWorkEndAt() {
-            return attendance.workEndAt;
+            return attendance.workEndAt != null
+                ? attendance.workEndAt.withZoneSameInstant(ZoneId.systemDefault())
+                : null;
         }
 
         public int getBreakMins() {
