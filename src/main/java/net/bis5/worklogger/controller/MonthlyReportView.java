@@ -60,9 +60,13 @@ public class MonthlyReportView {
         } else {
             summary = summaryService.loadSummary(user, targetMonth);
         }
-        manhourMinsByTask = summary.getRight().stream()
-            .flatMap(d -> d.getManhours().stream())
-            .collect(Collectors.groupingBy(m -> m.task.id, Collectors.summingInt(m -> m.totalMins)));
+        manhourMinsByTask = summary.getLeft().getTasksOrderByTaskCode().stream()
+            .collect(Collectors.toMap(
+                t -> t.id,
+                t -> summary.getRight().stream()
+                    .mapToInt(d -> d.getManhourMinsByTaskId(t.id))
+                    .sum()
+            ));
         tasks = summary.getLeft();
         rows = summary.getRight();
     }

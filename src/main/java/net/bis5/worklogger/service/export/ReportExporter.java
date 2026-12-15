@@ -87,7 +87,7 @@ public class ReportExporter {
         }
     }
 
-    private ReportBook createReportBook(ReportExportParameter parameter) {
+    ReportBook createReportBook(ReportExportParameter parameter) {
         Pair<SummaryTasks, List<SummaryDay>> summary = summaryService.loadSummarySumSameCodeWork(user, parameter.getTargetMonth());
         var reportBook = new ReportBook((String)null, null, ExcelExporter.FORMAT_TYPE);
         var reportSheet = new ReportSheet(parameter.getTemplateSheetName());
