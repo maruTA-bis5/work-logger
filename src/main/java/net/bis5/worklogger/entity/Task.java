@@ -67,7 +67,7 @@ public class Task extends PanacheEntityBase implements Serializable {
 
     @Override
     public boolean equals(Object obj) {
-        return obj instanceof Task && this.id == ((Task)obj).id;
+        return obj instanceof Task && Objects.equals(this.id, ((Task)obj).id);
     }
 
     @Override

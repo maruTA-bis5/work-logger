@@ -39,6 +39,15 @@ public class SummaryService {
         List<AttendanceFact> attendanceFacts = AttendanceFact.findByYearMonth(user, targetMonth);
         List<BreakFact> breakFacts = BreakFact.findByYearMonth(user, targetMonth);
         List<TaskManhourFact> manhourFacts = TaskManhourFact.findByYearMonth(user, targetMonth);
+        return buildSummary(targetMonth, attendanceFacts, breakFacts, manhourFacts, sumSameCodeWork);
+    }
+
+    protected Pair<SummaryTasks, List<SummaryDay>> buildSummary(
+            YearMonth targetMonth,
+            List<AttendanceFact> attendanceFacts,
+            List<BreakFact> breakFacts,
+            List<TaskManhourFact> manhourFacts,
+            boolean sumSameCodeWork) {
         Map<LocalDate, AttendanceFact> attendanceByDate = attendanceFacts.stream()
             .collect(Collectors.toMap(a -> a.targetDate, a -> a));
         Map<LocalDate, List<BreakFact>> breaksByDate = breakFacts.stream()
@@ -51,37 +60,41 @@ public class SummaryService {
             .flatMap(List::stream)
             .map(t -> t.task)
             .distinct()
+            .sorted(Comparator.comparing((Task t) -> t.taskCode).thenComparing(t -> t.id))
             .collect(Collectors.toList());
 
-        List<SummaryDay> days = new ArrayList<>();
         Map</*taskId*/Long, /*taskCode*/String> taskCodeDic = tasks.stream().collect(Collectors.toMap(t -> t.id, t -> t.taskCode));
-        for (LocalDate d = targetMonth.atDay(1); YearMonth.from(d).equals(targetMonth); d = d.plusDays(1)) {
-            Map</*taskId*/Long, List<TaskManhourFact>> manhours = manhoursByTaskByDate.getOrDefault(d, Collections.emptyMap());
-            if (sumSameCodeWork) {
-                // 同一タスクコードのtaskIdにはおなじListをセットしておく
-                Map</*taskCode*/String, List<TaskManhourFact>> manhoursByTaskCode
-                    = manhours.entrySet().stream()
-                        .map(e -> Pair.of(taskCodeDic.get(e.getKey()), e.getValue()))
-                        .collect(Collectors.groupingBy(Pair::getKey, Collectors.flatMapping(e -> e.getValue().stream(), Collectors.toList())));
-                manhours = manhours.entrySet().stream()
-                    .map(e -> Pair.of(e.getKey(), manhoursByTaskCode.getOrDefault(taskCodeDic.get(e.getKey()), Collections.emptyList())))
-                    .collect(Collectors.toMap(Pair::getLeft, Pair::getRight));
-            }
-            days.add(new SummaryDay(d, attendanceByDate.get(d), breaksByDate.getOrDefault(d, Collections.emptyList()), manhours));
-        }
+        Map</*taskCode*/String, Task> tasksToDisplay = new HashMap<>();
         if (sumSameCodeWork) {
-            Map</*taskCode*/String, Task> tasksToDisplay = new HashMap<>();
             for (var task : tasks) {
-                String code  = task.taskCode;
-                Task toDisplay = tasksToDisplay.computeIfAbsent(code, c -> { var t = new Task(); t.id = task.id; t.taskCode = c; return t;});
+                String code = task.taskCode;
+                Task toDisplay = tasksToDisplay.computeIfAbsent(code, c -> {
+                    var t = new Task();
+                    t.id = task.id;
+                    t.taskCode = c;
+                    return t;
+                });
                 if (toDisplay.taskName == null) {
                     toDisplay.taskName = task.taskName;
                 } else {
                     toDisplay.taskName += "," + task.taskName;
                 }
-                tasksToDisplay.put(code, toDisplay);
             }
             tasks = new ArrayList<>(tasksToDisplay.values());
+        }
+
+        List<SummaryDay> days = new ArrayList<>();
+        for (LocalDate d = targetMonth.atDay(1); YearMonth.from(d).equals(targetMonth); d = d.plusDays(1)) {
+            Map</*taskId*/Long, List<TaskManhourFact>> manhours = manhoursByTaskByDate.getOrDefault(d, Collections.emptyMap());
+            if (sumSameCodeWork) {
+                Map</*taskCode*/String, List<TaskManhourFact>> manhoursByTaskCode
+                    = manhours.entrySet().stream()
+                        .map(e -> Pair.of(taskCodeDic.get(e.getKey()), e.getValue()))
+                        .collect(Collectors.groupingBy(Pair::getKey, Collectors.flatMapping(e -> e.getValue().stream(), Collectors.toList())));
+                manhours = manhoursByTaskCode.entrySet().stream()
+                    .collect(Collectors.toMap(e -> tasksToDisplay.get(e.getKey()).id, Map.Entry::getValue));
+            }
+            days.add(new SummaryDay(d, attendanceByDate.get(d), breaksByDate.getOrDefault(d, Collections.emptyList()), manhours));
         }
 
         var summaryTasks = new SummaryTasks(tasks);
@@ -99,7 +112,7 @@ public class SummaryService {
 
         public List<Task> getTasksOrderByTaskCode() {
             return taskById.values().stream()
-                .sorted(Comparator.comparing(t -> t.taskCode))
+                .sorted(Comparator.comparing((Task t) -> t.taskCode).thenComparing(t -> t.id))
                 .collect(Collectors.toList());
         }
     }
