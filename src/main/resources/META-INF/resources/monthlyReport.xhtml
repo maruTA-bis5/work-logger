@@ -14,7 +14,7 @@
             <h:outputStylesheet name="css/primeflex.min.css" />
         </h:head>
         <h:body>
-        <h:form>
+        <h:form id="reportForm">
             <div class="p-formgroup-inline">
                 <div class="p-field">
                     <p:outputLabel for="@next" value="対象年月" />
@@ -31,9 +31,14 @@
             </div>
             <p:dataTable value="#{monthlyReportView.rows}" var="row" stripedRows="true" stickyHeader="true">
                 <p:column headerText="日付">
-                    <h:outputText value="#{row.targetDate}">
-                        <f:convertDateTime type="localDate" pattern="MM/dd(E)" />
-                    </h:outputText>
+                    <p:commandLink action="#{monthlyReportView.selectDay(row.targetDate)}"
+                        process="@this"
+                        update=":dailyDetailDialog"
+                        oncomplete="if (status === 'success' &amp;&amp; (!args || !args.validationFailed) &amp;&amp; !(xhr &amp;&amp; xhr.responseXML &amp;&amp; xhr.responseXML.querySelector('error'))) PF('dailyDetailDialog').show()">
+                        <h:outputText value="#{row.targetDate}">
+                            <f:convertDateTime type="localDate" pattern="MM/dd(E)" />
+                        </h:outputText>
+                    </p:commandLink>
                 </p:column>
                 <p:column headerText="出勤">
                     <h:outputText value="#{row.workStartAt}">
@@ -73,6 +78,34 @@
                 </p:column>
             </p:dataTable>
         </h:form>
+        <p:dialog id="dailyDetailDialog" widgetVar="dailyDetailDialog"
+            modal="true" responsive="true" width="600" resizable="false" fitViewport="true" closeOnEscape="true">
+            <f:facet name="header">
+                <h:outputText value="#{monthlyReportView.selectedDate}">
+                    <f:convertDateTime type="localDate" pattern="yyyy/MM/dd(E)" />
+                </h:outputText>
+                <h:outputText value=" 作業実績詳細" />
+            </f:facet>
+            <p:dataTable value="#{monthlyReportView.dailyDetails}" var="detail"
+                stripedRows="true" emptyMessage="作業実績はありません">
+                <p:column headerText="開始">
+                    <h:outputText value="#{detail.startAt}">
+                        <f:convertDateTime type="zonedDateTime" pattern="HH:mm" />
+                    </h:outputText>
+                </p:column>
+                <p:column headerText="終了">
+                    <h:outputText value="#{detail.endAt}">
+                        <f:convertDateTime type="zonedDateTime" pattern="HH:mm" />
+                    </h:outputText>
+                </p:column>
+                <p:column headerText="タスク">
+                    <h:outputText value="#{detail.taskLabel}" />
+                </p:column>
+                <p:column headerText="時間数">
+                    <h:outputText value="#{detail.durationMins != null ? monthlyReportView.toZeroPaddedHHMM(detail.durationMins) : ''}" />
+                </p:column>
+            </p:dataTable>
+        </p:dialog>
         </h:body>
     </f:view>
 </html>
