@@ -113,8 +113,9 @@ public class MonthlyReportView implements Serializable {
     }
 
     public void selectDay(LocalDate targetDate) {
+        List<DailyWorkDetail> details = summaryService.loadDailyWorkDetails(user, targetDate);
         this.selectedDate = targetDate;
-        this.dailyDetails = summaryService.loadDailyWorkDetails(user, targetDate);
+        this.dailyDetails = details;
     }
 
     public String toHHMM(int mins) {

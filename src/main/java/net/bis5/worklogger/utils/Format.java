@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 public class Format {
 
@@ -22,7 +23,7 @@ public class Format {
         long absMins = Math.abs((long) mins);
         long hour = absMins / 60;
         long min = absMins % 60;
-        return (mins < 0 ? "-" : "") + String.format("%02d:%02d", hour, min);
+        return (mins < 0 ? "-" : "") + String.format(Locale.ROOT, "%02d:%02d", hour, min);
     }
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");

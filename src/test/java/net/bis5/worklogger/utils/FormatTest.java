@@ -7,10 +7,25 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class FormatTest {
+
+    private Locale previousFormatLocale;
+
+    @BeforeEach
+    void saveFormatLocale() {
+        previousFormatLocale = Locale.getDefault(Locale.Category.FORMAT);
+    }
+
+    @AfterEach
+    void restoreFormatLocale() {
+        Locale.setDefault(Locale.Category.FORMAT, previousFormatLocale);
+    }
 
     @Test
     void toHHMMConvertsZonedDateTimeToSystemDefaultTimeZone() {
@@ -29,6 +44,7 @@ class FormatTest {
 
     @Test
     void toZeroPaddedHHMM_formatsMinutesWithLeadingZeros() {
+        Locale.setDefault(Locale.Category.FORMAT, Locale.ROOT);
         assertEquals("00:00", Format.toZeroPaddedHHMM(0));
         assertEquals("00:30", Format.toZeroPaddedHHMM(30));
         assertEquals("00:59", Format.toZeroPaddedHHMM(59));
@@ -39,7 +55,15 @@ class FormatTest {
     }
 
     @Test
+    void toZeroPaddedHHMM_usesAsciiDigitsRegardlessOfFormatLocale() {
+        Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar-EG"));
+        assertEquals("00:05", Format.toZeroPaddedHHMM(5));
+        assertEquals("-01:30", Format.toZeroPaddedHHMM(-90));
+    }
+
+    @Test
     void toZeroPaddedHHMM_formatsNegativeMinutesWithLeadingMinus() {
+        Locale.setDefault(Locale.Category.FORMAT, Locale.ROOT);
         assertEquals("-00:05", Format.toZeroPaddedHHMM(-5));
         assertEquals("-00:30", Format.toZeroPaddedHHMM(-30));
         assertEquals("-01:30", Format.toZeroPaddedHHMM(-90));
@@ -47,6 +71,7 @@ class FormatTest {
 
     @Test
     void toHHMM_keepsExistingNonZeroPaddedFormat() {
+        Locale.setDefault(Locale.Category.FORMAT, Locale.ROOT);
         assertEquals("0:00", Format.toHHMM(0));
         assertEquals("0:30", Format.toHHMM(30));
         assertEquals("2:00", Format.toHHMM(120));

@@ -3,6 +3,7 @@ package net.bis5.worklogger.controller;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -151,6 +152,28 @@ class MonthlyReportViewTest {
         assertEquals(targetDate, view.getSelectedDate());
         assertSame(expected, view.getDailyDetails());
         verify(summaryService).loadDailyWorkDetails(user, targetDate);
+    }
+
+    @Test
+    void selectDay_keepsPreviousSelectionWhenLoadFails() {
+        var user = new WorkUser();
+        user.id = 1L;
+        PanacheMock.doReturn(Optional.of(user)).when(WorkUser.class).findByUserName("user");
+
+        SummaryService summaryService = mock(SummaryService.class);
+        LocalDate initialDate = LocalDate.of(2026, 12, 21);
+        LocalDate failingDate = LocalDate.of(2026, 12, 22);
+        List<DailyWorkDetail> initialDetails = List.of(mock(DailyWorkDetail.class));
+        when(summaryService.loadDailyWorkDetails(user, initialDate)).thenReturn(initialDetails);
+        when(summaryService.loadDailyWorkDetails(user, failingDate)).thenThrow(new RuntimeException("db error"));
+
+        var view = new MonthlyReportView(request, summaryService);
+        view.initialize();
+        view.selectDay(initialDate);
+
+        assertThrows(RuntimeException.class, () -> view.selectDay(failingDate));
+        assertEquals(initialDate, view.getSelectedDate());
+        assertSame(initialDetails, view.getDailyDetails());
     }
 
     @Test
