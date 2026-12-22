@@ -1,11 +1,14 @@
 package net.bis5.worklogger.controller;
 
+import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import jakarta.enterprise.context.RequestScoped;
+import jakarta.annotation.PostConstruct;
+import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,22 +18,31 @@ import org.apache.commons.lang3.tuple.Pair;
 import net.bis5.worklogger.entity.Task;
 import net.bis5.worklogger.entity.WorkUser;
 import net.bis5.worklogger.service.summary.SummaryService;
+import net.bis5.worklogger.service.summary.SummaryService.DailyWorkDetail;
 import net.bis5.worklogger.service.summary.SummaryService.SummaryDay;
 import net.bis5.worklogger.service.summary.SummaryService.SummaryTasks;
 import net.bis5.worklogger.utils.Format;
 
 @Named
-@RequestScoped
-public class MonthlyReportView {
+@ViewScoped
+public class MonthlyReportView implements Serializable {
 
-    private final WorkUser user;
+    private static final long serialVersionUID = 1L;
+
+    private final HttpServletRequest request;
+    private WorkUser user;
 
     private final SummaryService summaryService;
 
     @Inject
     public MonthlyReportView(HttpServletRequest request, SummaryService summaryService) {
-        user = WorkUser.findByUserName(request.getRemoteUser()).get();
+        this.request = request;
         this.summaryService = summaryService;
+    }
+
+    @PostConstruct
+    void initialize() {
+        user = WorkUser.findByUserName(request.getRemoteUser()).get();
     }
 
     private YearMonth targetMonth = YearMonth.now();
@@ -69,11 +81,16 @@ public class MonthlyReportView {
             ));
         tasks = summary.getLeft();
         rows = summary.getRight();
+        selectedDate = null;
+        dailyDetails = List.of();
     }
 
     private List<SummaryDay> rows;
     private SummaryTasks tasks;
     private Map<Long/*taskId*/, Integer/*mins*/> manhourMinsByTask;
+
+    private LocalDate selectedDate;
+    private List<DailyWorkDetail> dailyDetails = List.of();
 
     public List<SummaryDay> getRows() {
         return rows;
@@ -84,10 +101,27 @@ public class MonthlyReportView {
     }
 
     public int getManhourMins(Long taskId) {
-        return manhourMinsByTask.getOrDefault(taskId, 0);
+        return manhourMinsByTask == null ? 0 : manhourMinsByTask.getOrDefault(taskId, 0);
+    }
+
+    public LocalDate getSelectedDate() {
+        return selectedDate;
+    }
+
+    public List<DailyWorkDetail> getDailyDetails() {
+        return dailyDetails;
+    }
+
+    public void selectDay(LocalDate targetDate) {
+        this.selectedDate = targetDate;
+        this.dailyDetails = summaryService.loadDailyWorkDetails(user, targetDate);
     }
 
     public String toHHMM(int mins) {
         return Format.toHHMM(mins);
+    }
+
+    public String toZeroPaddedHHMM(Integer mins) {
+        return mins == null ? null : Format.toZeroPaddedHHMM(mins);
     }
 }

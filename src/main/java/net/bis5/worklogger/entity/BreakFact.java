@@ -77,6 +77,12 @@ public class BreakFact extends PanacheEntityBase implements Serializable {
         );
     }
 
+    public static List<BreakFact> findByTargetDate(WorkUser user, LocalDate targetDate) {
+        return find("user = :user AND targetDate = :targetDate",
+            Parameters.with("user", user).and("targetDate", targetDate))
+            .list();
+    }
+
     public static List<BreakFact> findByYearMonth(WorkUser user, YearMonth targetMonth) {
         return find("user = :user AND targetDate BETWEEN :from AND :to", 
             Parameters.with("user", user)

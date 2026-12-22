@@ -18,6 +18,13 @@ public class Format {
         return String.format("%d:%02d", hour, min);
     }
 
+    public static String toZeroPaddedHHMM(int mins) {
+        long absMins = Math.abs((long) mins);
+        long hour = absMins / 60;
+        long min = absMins % 60;
+        return (mins < 0 ? "-" : "") + String.format("%02d:%02d", hour, min);
+    }
+
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
     public static String toHHMM(ZonedDateTime dateTime) {

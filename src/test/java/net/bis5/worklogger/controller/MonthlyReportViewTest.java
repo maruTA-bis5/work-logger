@@ -1,8 +1,12 @@
 package net.bis5.worklogger.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
@@ -23,6 +27,7 @@ import net.bis5.worklogger.entity.Task;
 import net.bis5.worklogger.entity.TaskManhourFact;
 import net.bis5.worklogger.entity.WorkUser;
 import net.bis5.worklogger.service.summary.SummaryService;
+import net.bis5.worklogger.service.summary.SummaryService.DailyWorkDetail;
 import net.bis5.worklogger.service.summary.SummaryService.SummaryDay;
 import net.bis5.worklogger.service.summary.SummaryService.SummaryTasks;
 
@@ -90,6 +95,7 @@ class MonthlyReportViewTest {
         );
 
         var view = new MonthlyReportView(request, stubSummaryService(facts));
+        view.initialize();
         view.setTargetMonth(month);
         view.setSumSameCodeWork(true);
         view.refresh();
@@ -115,6 +121,7 @@ class MonthlyReportViewTest {
         );
 
         var view = new MonthlyReportView(request, stubSummaryService(facts));
+        view.initialize();
         view.setTargetMonth(month);
         view.setSumSameCodeWork(false);
         view.refresh();
@@ -123,5 +130,66 @@ class MonthlyReportViewTest {
         assertEquals(2, tasks.size());
         assertEquals(60, view.getManhourMins(1L));
         assertEquals(75, view.getManhourMins(2L));
+    }
+
+    @Test
+    void selectDay_loadsDetailsAndStoresSelectedDate() {
+        var user = new WorkUser();
+        user.id = 1L;
+        PanacheMock.doReturn(Optional.of(user)).when(WorkUser.class).findByUserName("user");
+
+        SummaryService summaryService = mock(SummaryService.class);
+        LocalDate targetDate = LocalDate.of(2026, 12, 22);
+        DailyWorkDetail detail = mock(DailyWorkDetail.class);
+        List<DailyWorkDetail> expected = List.of(detail);
+        when(summaryService.loadDailyWorkDetails(user, targetDate)).thenReturn(expected);
+
+        var view = new MonthlyReportView(request, summaryService);
+        view.initialize();
+        view.selectDay(targetDate);
+
+        assertEquals(targetDate, view.getSelectedDate());
+        assertSame(expected, view.getDailyDetails());
+        verify(summaryService).loadDailyWorkDetails(user, targetDate);
+    }
+
+    @Test
+    void refresh_resetsSelectedDateAndDailyDetails() {
+        var user = new WorkUser();
+        user.id = 1L;
+        PanacheMock.doReturn(Optional.of(user)).when(WorkUser.class).findByUserName("user");
+
+        SummaryService summaryService = mock(SummaryService.class);
+        LocalDate targetDate = LocalDate.of(2026, 12, 22);
+        DailyWorkDetail detail = mock(DailyWorkDetail.class);
+        when(summaryService.loadDailyWorkDetails(user, targetDate)).thenReturn(List.of(detail));
+        when(summaryService.loadSummary(any(WorkUser.class), any(YearMonth.class)))
+            .thenReturn(Pair.of(mock(SummaryTasks.class), List.of()));
+
+        var view = new MonthlyReportView(request, summaryService);
+        view.initialize();
+        view.selectDay(targetDate);
+        view.refresh();
+
+        assertNull(view.getSelectedDate());
+        assertTrue(view.getDailyDetails().isEmpty());
+    }
+
+    @Test
+    void toZeroPaddedHHMM_delegatesToFormatAndHandlesNull() {
+        var view = new MonthlyReportView(request, stubSummaryService(List.of()));
+        view.initialize();
+
+        assertNull(view.toZeroPaddedHHMM(null));
+        assertEquals("00:30", view.toZeroPaddedHHMM(30));
+        assertEquals("02:00", view.toZeroPaddedHHMM(120));
+    }
+
+    @Test
+    void getManhourMins_returnsZeroBeforeRefresh() {
+        var view = new MonthlyReportView(request, stubSummaryService(List.of()));
+        view.initialize();
+
+        assertEquals(0, view.getManhourMins(1L));
     }
 }

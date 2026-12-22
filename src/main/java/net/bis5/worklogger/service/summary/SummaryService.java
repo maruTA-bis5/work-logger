@@ -1,5 +1,7 @@
 package net.bis5.worklogger.service.summary;
 
+import java.io.Serializable;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -104,7 +106,101 @@ public class SummaryService {
         return Pair.of(summaryTasks, days);
     }
 
-    public static class SummaryTasks {
+    public List<DailyWorkDetail> loadDailyWorkDetails(WorkUser user, LocalDate targetDate) {
+        return loadDailyWorkDetails(user, targetDate, ZonedDateTime.now(ZoneId.systemDefault()));
+    }
+
+    List<DailyWorkDetail> loadDailyWorkDetails(WorkUser user, LocalDate targetDate, ZonedDateTime now) {
+        if (user == null || targetDate == null) {
+            return List.of();
+        }
+        LocalDate today = now != null ? now.withZoneSameInstant(ZoneId.systemDefault()).toLocalDate() : null;
+        boolean isToday = targetDate != null && targetDate.equals(today);
+        List<DailyWorkDetail> details = new ArrayList<>();
+        for (TaskManhourFact manhour : TaskManhourFact.findByTargetDate(user, targetDate)) {
+            details.add(DailyWorkDetail.fromTaskManhour(manhour, now, isToday));
+        }
+        for (BreakFact breakFact : BreakFact.findByTargetDate(user, targetDate)) {
+            details.add(DailyWorkDetail.fromBreak(breakFact, now, isToday));
+        }
+        details.sort(Comparator.comparing(DailyWorkDetail::getStartAt, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(DailyWorkDetail::getEndAt, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(DailyWorkDetail::getTaskLabel, Comparator.nullsLast(Comparator.naturalOrder())));
+        return details;
+    }
+
+    @RegisterForReflection
+    public static class DailyWorkDetail implements Serializable {
+        private static final long serialVersionUID = 1L;
+
+        private final ZonedDateTime startAt;
+        private final ZonedDateTime endAt;
+        private final String taskLabel;
+        private final Integer durationMins;
+
+        DailyWorkDetail(ZonedDateTime startAt, ZonedDateTime endAt, String taskLabel, Integer durationMins) {
+            this.startAt = toSystemDefaultZone(startAt);
+            this.endAt = toSystemDefaultZone(endAt);
+            this.taskLabel = taskLabel;
+            this.durationMins = durationMins;
+        }
+
+        static DailyWorkDetail fromTaskManhour(TaskManhourFact fact, ZonedDateTime now, boolean isToday) {
+            Integer mins;
+            if (fact.workEndAt != null) {
+                mins = Math.max(0, fact.totalMins);
+            } else {
+                mins = isToday ? calcElapsedMins(fact.workStartAt, now) : null;
+            }
+            String label = fact.task != null
+                ? Objects.toString(fact.task.taskCode, "") + ": " + Objects.toString(fact.task.taskName, "")
+                : "";
+            return new DailyWorkDetail(fact.workStartAt, fact.workEndAt, label, mins);
+        }
+
+        static DailyWorkDetail fromBreak(BreakFact fact, ZonedDateTime now, boolean isToday) {
+            Integer mins;
+            if (fact.breakEndAt != null) {
+                mins = Math.max(0, fact.totalMins);
+            } else {
+                mins = isToday ? calcElapsedMins(fact.breakStartAt, now) : null;
+            }
+            String label = fact.breakKind != null ? fact.breakKind.getDisplayName() : "";
+            return new DailyWorkDetail(fact.breakStartAt, fact.breakEndAt, label, mins);
+        }
+
+        private static ZonedDateTime toSystemDefaultZone(ZonedDateTime dateTime) {
+            return dateTime != null ? dateTime.withZoneSameInstant(ZoneId.systemDefault()) : null;
+        }
+
+        private static int calcElapsedMins(ZonedDateTime startAt, ZonedDateTime now) {
+            if (startAt == null || now == null) {
+                return 0;
+            }
+            long secs = Math.max(0L, Duration.between(startAt, now).getSeconds());
+            return (int) (secs / 60);
+        }
+
+        public ZonedDateTime getStartAt() {
+            return startAt;
+        }
+
+        public ZonedDateTime getEndAt() {
+            return endAt;
+        }
+
+        public String getTaskLabel() {
+            return taskLabel;
+        }
+
+        public Integer getDurationMins() {
+            return durationMins;
+        }
+    }
+
+    public static class SummaryTasks implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private final Map</*taskId*/Long, Task> taskById;
 
         SummaryTasks(List<Task> tasks) {
@@ -120,7 +216,9 @@ public class SummaryService {
     }
 
     @RegisterForReflection
-    public static class SummaryDay {
+    public static class SummaryDay implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private final LocalDate targetDate;
         private final AttendanceFact attendance;
         private final List<BreakFact> breaks;
